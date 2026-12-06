@@ -1,5 +1,9 @@
-# Raw data & large archives (GitHub limit: 100 MB/file)
-raw/
+# Raw & processed datasets (exceeds GitHub 100 MB limit)
+data/raw/
+data/processed/*
+!data/processed/.gitkeep
+
+# Archives & statistical data formats
 *.zip
 *.7z
 *.tar.gz
@@ -7,13 +11,21 @@ raw/
 *.tsv
 *.parquet
 *.xlsx
+*.dta
+*.sav
 
-# Trained models & artifacts
+# Trained models & binary artifacts
+models/*
+!models/.gitkeep
 *.pkl
 *.joblib
 *.h5
 *.pt
 *.onnx
+
+# Generated outputs (keep folder structure)
+outputs/*
+!outputs/.gitkeep
 
 # Python & Jupyter
 __pycache__/
