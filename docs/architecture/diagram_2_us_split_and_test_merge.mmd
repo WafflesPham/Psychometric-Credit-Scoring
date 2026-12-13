@@ -1,0 +1,75 @@
+flowchart TB
+    classDef stage1A fill:#064e3b,stroke:#34d399,color:#f4f4f5,stroke-width:1.5px
+    classDef stage1B fill:#134e4a,stroke:#2dd4bf,color:#f4f4f5,stroke-width:1.5px
+    classDef splitNode fill:#1e293b,stroke:#94a3b8,color:#f4f4f5,stroke-width:1.2px
+    classDef testStar fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px,font-weight:bold
+    classDef gateBridge fill:#1e293b,stroke:#f59e0b,color:#fef3c7,stroke-width:1.8px,font-weight:bold
+    classDef modeBNode fill:#3b0764,stroke:#c084fc,color:#f4f4f5,stroke-width:1.5px
+    classDef warnNode fill:#7f1d1d,stroke:#f87171,color:#fee2e2,stroke-width:1.8px,font-weight:bold
+    classDef routeM1 fill:#064e3b,stroke:#34d399,color:#f4f4f5,stroke-width:1.5px
+    classDef routeM2 fill:#134e4a,stroke:#2dd4bf,color:#f4f4f5,stroke-width:1.5px
+    classDef l4Node fill:#1e3a8a,stroke:#60a5fa,color:#f4f4f5,stroke-width:1.8px
+    classDef qaNode fill:#14532d,stroke:#4ade80,color:#f4f4f5,stroke-width:1.5px
+    classDef limitNode fill:#27272a,stroke:#f87171,color:#fecaca,stroke-dasharray: 5 4,stroke-width:1.6px
+
+    subgraph S1["GIAI ĐOẠN 1 — CHẾ ĐỘ A: HUẤN LUYỆN & ĐÁNH GIÁ KHOA HỌC ĐỘC LẬP 100% (KHÔNG GHÉP, ZERO LEAKAGE)"]
+        subgraph N1["Nhánh 1 (Tầng 0–2): Model 1 — US IPIP (~546k, country=='US')"]
+            I_RAW["US IPIP Big Five + Paradata (~546.000 hồ sơ Mỹ)"]:::stage1A
+            I_TR["Train / Valid: US 2016–2017"]:::splitNode
+            I_TE["Test OOT ★: US 2018"]:::testStar
+            M1_EVAL["Đánh giá ĐỘC LẬP Model 1:<br/>Alpha ≥ 0,70 • KMO > 0,60 • Feature Parity < 10^-5<br/>Fraud Separation • Temporal PSI < 0,10<br/>(US IPIP không có nhân khẩu học → không đo Fairness)"]:::stage1A
+            I_RAW --> I_TR --> M1_EVAL
+            I_RAW --> I_TE --> M1_EVAL
+        end
+
+        subgraph N2["Nhánh 2 (Tầng 3): Model 2 — FINRA NFCS (2018/21→24) + CFPB 2016"]
+            N_RAW["FINRA NFCS (2018/2021 → 2024) + CFPB 2016 (6,4k)"]:::stage1B
+            N_TR["Train / Valid: NFCS 2018/21 & Regions 1–3"]:::splitNode
+            N_TE["Test 2024 OOT & OOR West ★"]:::testStar
+            M2_EVAL["Đánh giá ĐỘC LẬP Model 2 + ECOA Fairness:<br/>AUC • Gini • KS • PR-AUC • Brier • ECE < 0,02 • PDO 300–850<br/>★ Fair Lending ĐỘC LẬP ngay tại Giai đoạn 1:<br/>Four-Fifths DIR ≥ 0,80 & TPR/FPR trên 5 biến bảo vệ ECOA"]:::stage1B
+            N_RAW --> N_TR --> M2_EVAL
+            N_RAW --> N_TE --> M2_EVAL
+        end
+    end
+
+    LOCK["CHỈ LẤY 2 TẬP TEST (★) SAU KHI KHÓA CỨNG MODEL 1 & MODEL 2<br/>→ LƯU FILE TÁCH RIÊNG & CHẠY TRONG NOTEBOOK KIỂM THỬ TÍCH HỢP RIÊNG"]:::gateBridge
+
+    subgraph S2["GIAI ĐOẠN 2 — CHẾ ĐỘ B (PHƯƠNG ÁN B — NOTEBOOK RIÊNG): SYNTHETIC INTEGRATION TEST SET (is_synthetic = 1)"]
+        WARN["CAM KẾT BẮT BUỘC: Mọi dòng gắn is_synthetic = 1 • Lưu tách riêng • Chạy notebook riêng<br/>CHỈ kiểm thử phần mềm Tầng 4 — KHÔNG báo cáo Gini/KS, Profit Lift, Fairness chung hay 'tỷ lệ duyệt'"]:::warnNode
+        B1["Luồng B1 — Logic & Ca Biên (Deterministic)<br/>• 6 Personas (5 trạng thái + False-Positive Guard trùng WiFi IPC>1)<br/>• Decision Table 15–30 ca biên (kỳ vọng viết sẵn):<br/>  - Biên PDO score_low=550 / score_high=650 (pd_high/pd_low ±ε)<br/>  - Biên Cổng 0 (29,9% / 30% / 30,1%) • Cổng 1 (AE MSE=P95, 1 tín hiệu mềm)<br/>  - Xung đột cổng: Cổng 0 (FALLBACK) > Cổng 1 (FRAUD_BLOCK)"]:::modeBNode
+        B2["Luồng B2 — Phủ Nhánh & Stress-Test (1.000–2.000 hồ sơ)<br/>• Ghép ngẫu nhiên phân tầng (KHÔNG Caliper / KHÔNG ép r):<br/>  (Trạng thái M1: Sạch/Fraud/Lag) × (Vùng PD: Duyệt/Xám/Từ chối)<br/>• Giả định 2 nguồn ĐỘC LẬP (mục đích phủ nhánh)<br/>• 90% Clean + 10% Adversarial (ghi rõ từng nguồn):<br/>  - Lag mô phỏng: che ngẫu nhiên 10–100% *_E (ghi tỷ lệ che)<br/>  - Fraud trộn 2 loại: cờ tự nhiên Test IPIP + cố ý tạo (speeding/straight-lining)"]:::modeBNode
+        B3["Quy cách dữ liệu Synthetic<br/>[ Cột US IPIP | Cột NFCS 2024 | is_synthetic=1 ]<br/>• KHÔNG truyền 5 biến bảo vệ ECOA vào bộ này<br/>• Cố định SEED & phiên bản mô hình"]:::modeBNode
+        WARN --> B1
+        WARN --> B2
+        WARN --> B3
+    end
+
+    subgraph S3["GIAI ĐOẠN 3 — FEATURE ROUTING TRỰC GIAO & 3 BỘ NGHIỆM THU TẦNG 4 (KHÔNG CÓ FAIRNESS AUDIT Ở ĐÂY)"]
+        R1["1. Model 1 đã khóa (chỉ cột US IPIP)<br/>EXT1..OPN10, *_E (ms), testelapse, screenw/h, IPC<br/>→ paradata_loss_rate, fraud_flag, fraud_reasons (FR-*/FB-*), AE MSE<br/>(Xử lý khuyết cục bộ *_E cho AE • Model 1 = +0đ)"]:::routeM1
+        R2["2. Model 2 đã khóa (chỉ cột NFCS 2024)<br/>J1..J43, M1_1, M4, 7 Numeracy, Alt-Fin/App (0 leakage, 0 biến ECOA)<br/>→ pd_calibrated, credit_score (300–850), Top-5 SHAP"]:::routeM2
+
+        RE["TẦNG 4: RULE ENGINE TRỰC GIAO (Ưu tiên: Cổng 0 FALLBACK > Cổng 1 FRAUD_BLOCK > Cổng 2 PDO 550/650)<br/>Đầu ra 5 trạng thái + ECOA Reg B Reason Codes (M1 & M2) + 100% Audit Log đủ trường"]:::l4Node
+
+        Q1["Câu 1: Logic đúng mọi nhánh & biên?<br/>• 100% Pass 6 Personas + 15–30 ca biên<br/>• Bảng độ phủ nhánh: mỗi rule/nhánh > 0<br/>  (KHÔNG trình bày là 'tỷ lệ duyệt')"]:::qaNode
+        Q2["Câu 2: M1 không làm méo điểm M2?<br/>• Metamorphic / Property-based Testing:<br/>  Đổi M1 (sạch/fraud/lag), giữ nguyên M2<br/>• Bảng: 0 vi phạm / N hồ sơ<br/>  (PD & credit_score bất biến 100%)"]:::qaNode
+        Q3["Câu 3: Đạt SLA & nút cổ chai ở đâu?<br/>• Warm-up + báo cáo riêng Cold Start<br/>• Breakdown 5 phần: M1, M2, TreeSHAP, Rule, I/O+Log<br/>• Lặp ≥10.000 lượt nhiều vòng (dao động P50/P95/P99)<br/>• Ghi cấu hình máy & chạy tuần tự / đồng thời"]:::qaNode
+
+        R1 --> RE
+        R2 --> RE
+        RE --> Q1
+        RE --> Q2
+        RE --> Q3
+    end
+
+    LIM["HẠN CHẾ BẮT BUỘC GHI THẲNG TRONG BÁO CÁO (LIMITATIONS):<br/>Vì không có dữ liệu nối user_id giữa US IPIP và FINRA NFCS, đề tài CHỈ đánh giá hiệu quả và tính công bằng độc lập cho từng mô hình ở Giai đoạn 1;<br/>KHÔNG đánh giá được hiệu quả và công bằng của toàn hệ thống tích hợp (ví dụ: không đo được tỷ lệ FRAUD_BLOCK theo nhóm được bảo vệ)."]:::limitNode
+
+    M1_EVAL --> LOCK
+    M2_EVAL --> LOCK
+    LOCK --> WARN
+    B1 --> R1
+    B2 --> R1
+    B2 --> R2
+    B3 --> R2
+    Q1 -.-> LIM
+    Q2 -.-> LIM
+    Q3 -.-> LIM

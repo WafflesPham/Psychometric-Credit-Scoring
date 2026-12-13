@@ -1,0 +1,82 @@
+flowchart TB
+    classDef userNode fill:#0f766e,stroke:#2dd4bf,color:#ffffff,stroke-width:2px,font-weight:bold
+    classDef t0Node fill:#1e1b4b,stroke:#818cf8,color:#f4f4f5,stroke-width:1.5px
+    classDef t1Node fill:#172554,stroke:#60a5fa,color:#f4f4f5,stroke-width:1.5px
+    classDef m1Node fill:#064e3b,stroke:#34d399,color:#f4f4f5,stroke-width:1.5px
+    classDef m2Node fill:#134e4a,stroke:#2dd4bf,color:#f4f4f5,stroke-width:1.5px
+    classDef g0Node fill:#1e3a8a,stroke:#60a5fa,color:#f4f4f5,stroke-width:1.8px
+    classDef g1Node fill:#7f1d1d,stroke:#f87171,color:#f4f4f5,stroke-width:1.8px
+    classDef g2Node fill:#78350f,stroke:#fbbf24,color:#f4f4f5,stroke-width:1.8px
+    classDef approveNode fill:#14532d,stroke:#4ade80,color:#f4f4f5,stroke-width:2px
+    classDef grayNode fill:#713f12,stroke:#facc15,color:#f4f4f5,stroke-width:2px
+    classDef rejectNode fill:#7f1d1d,stroke:#fb7185,color:#f4f4f5,stroke-width:2px
+    classDef govNode fill:#27272a,stroke:#a1a1aa,color:#f4f4f5,stroke-dasharray: 5 4,stroke-width:1.5px
+
+    U["Khách hàng Mỹ (Credit Invisibles / Thin-file)<br/>Zero Domain Shift 100% US • Trực giao (Model 1 = +0đ) • ECOA • FCRA • CCPA • SR 11-7"]:::userNode
+
+    subgraph T0["TẦNG 0: THIẾT KẾ ĐỀ CHUẨN MỸ (en-US), KIỂM ĐỊNH THANG ĐO & ECOA DIF"]
+        T0A["1. Mini-Test 12 câu en-US<br/>Số học Mỹ ($100@2%, $200 vs $260)<br/>Cặp trung thực Q03/Q11 • 10–15 phút"]:::t0Node
+        T0B["2. Kiểm định US IPIP (~546k)<br/>Lọc country=='US', đảo 6 - x<br/>Alpha ≥ 0,70 • KMO > 0,60 • EFA/IRT-CAT"]:::t0Node
+        T0C["3. ADA WCAG 2.1 AA & ECOA DIF<br/>Chống thiên kiến sắc tộc/tuổi<br/>ngay từ bộ đề (Drop-off < 20%)"]:::t0Node
+    end
+
+    subgraph T1["TẦNG 1: THU THẬP DỮ LIỆU SDK, TÁCH PII VAULT (CCPA/GLBA) & 5 CHỐT CHỐNG LAG"]
+        T1A["Luồng 1: Explicit Data<br/>Đáp án 12 câu tâm lý, số học Mỹ<br/>& hành vi tài chính"]:::t1Node
+        T1B["Luồng 2: In-App Paradata (ms)<br/>first_touch, dwell_ms (*_E), đổi đáp án<br/>screenw/h, IPC, render_time_ms"]:::t1Node
+        T1C["Bảo mật CCPA/GLBA & 5 Chốt Lag<br/>Tách SSN/Phone vào PII Vault (SHA-256 + HMAC)<br/>Khử retry event_id, debounce, miễn phạt mạng yếu"]:::t1Node
+    end
+
+    subgraph T2["TẦNG 2 — MODEL 1: TIỀN XỬ LÝ & ANTI-FRAUD 3 LỚP (US IPIP ~546k, 2016–17 → 2018 OOT)"]
+        M1A["Chuẩn hóa công bằng thiết bị (baseline_stats_us.json)<br/>Winsorize 1–99% • 4 nhóm màn hình • Feature Parity < 10^-5<br/>Khuyết cục bộ *_E (≤30%) cho AE: impute median train + cờ thiếu"]:::m1Node
+        M1B["Anti-Fraud 3 Lớp + False-Positive Guard<br/>L1: Rule đa điều kiện (KHÔNG block IPC>1 đơn lẻ / 1 tín hiệu mềm)<br/>L2: Isolation Forest (200 cây) • L3: PyTorch Tabular AE (US sạch)<br/>Temporal PSI (2016–2017 → 2018 OOT) < 0,10"]:::m1Node
+        M1O["Đầu ra Layer1_2_Output (CHỈ gác cổng, Model 1 = +0đ):<br/>paradata_loss_rate • fraud_flag • fraud_reasons (FR-*/FB-*)<br/>isoforest_score • ae_anomaly_score"]:::m1Node
+        M1A --> M1B --> M1O
+    end
+
+    subgraph T3["TẦNG 3 — MODEL 2: DỰ BÁO PD (SR 11-7), BLENDING, PDO & FAIRNESS ĐỘC LẬP (NFCS + CFPB)"]
+        M2A["4 Mô hình PD (0 leakage, 0 biến bảo vệ ECOA)<br/>LR WoE (VIF<5) • Monotonic LGBM/XGB • PyTorch Tabular MLP<br/>Reject Inference CFPB 2016 (1.032 hồ sơ): Parceling / Fuzzy / IPW"]:::m2Node
+        M2B["Calibration, Blending, PDO & Fair Lending ĐỘC LẬP (NFCS 2024)<br/>Platt/Isotonic (ECE < 0,02) • Disagreement |pA-pB|>0,30 (nội bộ M2)<br/>FICO PDO (300–850: Base=600 @ Odds 4:1, PDO=50) + TreeSHAP<br/>★ Fair Lending độc lập: Four-Fifths DIR ≥ 0,80 & TPR/FPR (5 biến ECOA)"]:::m2Node
+        M2O["Đầu ra Layer3_Output (Bất biến trước Model 1):<br/>pd_calibrated (%) • credit_score (300–850)<br/>Top-5 SHAP drivers • disagreement_flag"]:::m2Node
+        M2A --> M2B --> M2O
+    end
+
+    subgraph T4["TẦNG 4: DECISION ENGINE TRỰC GIAO (M1 = +0đ) • ƯU TIÊN XUNG ĐỘT: CỔNG 0 > CỔNG 1 > CỔNG 2"]
+        G0["CỔNG 0 — Ưu tiên 1 (Lỗi mạng / SDK)<br/>paradata_loss_rate > 30% (biên 29,9% / 30% / 30,1%)?<br/>Thắng Cổng 1 nếu vừa lag >30% vừa dính tín hiệu fraud"]:::g0Node
+        FB["FALLBACK<br/>Thẩm định thay thế • Miễn khóa Retake<br/>Xuất M1 Reason Codes (FB-*)"]:::g0Node
+
+        G1["CỔNG 1 — Ưu tiên 2 (Anti-Fraud Model 1)<br/>fraud_flag == True?<br/>Chặn cứng dù credit_score = 850"]:::g1Node
+        FR["FRAUD_BLOCK<br/>Chặn ngay • Giữ nguyên credit_score & PD<br/>Xuất M1 Reason Codes (FR-*, tinh thần ECOA/Reg B)"]:::g1Node
+
+        G2["CỔNG 2 — Ưu tiên 3 (Quyết định thuần Model 2, M1 = +0đ)<br/>Hệ ngưỡng chính PDO: score_low = 550 (pd_high ≈ 33,3%)<br/>score_high = 650 (pd_low ≈ 11,1%) • KHÔNG có Δ(F_CSN) / F_CSN < -1,5"]:::g2Node
+
+        APP["AUTO_APPROVE<br/>score ≥ 650 (PD ≤ 11,1%)<br/>Prime $5k (12,9%) • Near-Prime $2,5k (18,9%)"]:::approveNode
+        GRAY["GRAY_ZONE<br/>550 ≤ score < 650 (11,1% < PD ≤ 33,3%)<br/>$750 Pilot / Thẩm định + Top-3 SHAP<br/>(hoặc Disagreement nội bộ M2)"]:::grayNode
+        REJ["AUTO_REJECT<br/>score < 550 (PD > 33,3%)<br/>$0 + Top-3 ECOA Reg B Codes<br/>+ Khóa Retake 90–180 ngày"]:::rejectNode
+
+        G0 -- "Có (> 30%)" --> FB
+        G0 -- "Không (≤ 30%)" --> G1
+        G1 -- "Có (fraud_flag=True)" --> FR
+        G1 -- "Không (Sạch)" --> G2
+        G2 -- "score ≥ 650" --> APP
+        G2 -- "550–649" --> GRAY
+        G2 -- "score < 550" --> REJ
+    end
+
+    GOV["LỚP XUYÊN SUỐT (US FAIR LENDING & SR 11-7 MRM)<br/>• ECOA Reg B Reason Codes: 100% ca không duyệt tự động có mã lý do (AUTO_REJECT từ SHAP M2; thiết kế mã riêng FR-*/FB-* cho M1)<br/>• Fair Lending (DIR ≥ 0,80 & TPR/FPR): CHỈ đo độc lập trên Model 2 (NFCS 2024 thật) — KHÔNG đo được toàn hệ thống tích hợp vì IPIP thiếu biến nhân khẩu học<br/>• Monitoring & Audit Trail: PSI/CSI < 0,10 • 100% Audit Log đủ trường (audit_id, seed, model_version, baseline_version)"]:::govNode
+
+    U --> T0A
+    U --> T0B
+    U --> T0C
+    T0A --> T1A
+    T0B --> T1B
+    T0C --> T1C
+    T1B -- "Luồng Paradata & Big Five (US IPIP)" --> M1A
+    T1A -- "Luồng Tâm lý Tài chính & Số học (NFCS/CFPB)" --> M2A
+    T1C -.-> M1A
+    M1O -- "Hợp đồng Layer1_2_Output (chỉ gác Cổng 0 & 1)" --> G0
+    M2O -- "Hợp đồng Layer3_Output (chỉ xét tại Cổng 2)" --> G2
+    FB -.-> GOV
+    FR -.-> GOV
+    APP -.-> GOV
+    GRAY -.-> GOV
+    REJ -.-> GOV
