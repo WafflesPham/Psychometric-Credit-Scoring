@@ -91,8 +91,10 @@ psychometrics/
 │   │   └── diagram_2_us_split_and_test_merge.{png,svg,mmd}
 │   ├── action_plans/                                      # Action Plans Tầng 0–4 (PDF bản Mỹ)
 │   │   └── layer_{0..4}_action_plan_us.pdf
-│   └── reports/                                           # Báo cáo kỹ thuật tổng hợp 8 trang (PDF)
-│       └── bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf
+│   ├── reports/                                           # Báo cáo kỹ thuật tổng hợp 8 trang (PDF)
+│   │   └── bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf
+│   ├── team_assignment.md                                 # Phân công chi tiết 3 thành viên (Tiếng Anh)
+│   └── team_assignment.vi.md                              # Phân công chi tiết 3 thành viên (Tiếng Việt)
 ├── models/                                                # Mô hình đã huấn luyện & baseline_stats.json
 ├── notebooks/                                             # Notebooks bản Mỹ (đường dẫn phẳng)
 │   ├── 00_us_end_to_end_layers_0_4_baseline.ipynb         # Bản baseline cũ (chờ refactor Tầng 4 Phương án B)
@@ -104,10 +106,11 @@ psychometrics/
 └── README.vi.md                                           # Tài liệu Tiếng Việt
 ```
 
-### Truy Cập Nhanh Tài Liệu PDF
+### Truy Cập Nhanh Tài Liệu & Phân Công
 - **Kiến trúc Hệ thống 5 Tầng (4 trang):** [psychometric_credit_scoring_5_layers_us.pdf](./docs/architecture/psychometric_credit_scoring_5_layers_us.pdf)
 - **Báo cáo Kỹ thuật Tổng hợp (8 trang):** [bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf](./docs/reports/bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf)
 - **Action Plans từng Tầng:** [Tầng 0](./docs/action_plans/layer_0_action_plan_us.pdf) · [Tầng 1](./docs/action_plans/layer_1_action_plan_us.pdf) · [Tầng 2](./docs/action_plans/layer_2_action_plan_us.pdf) · [Tầng 3](./docs/action_plans/layer_3_action_plan_us.pdf) · [Tầng 4](./docs/action_plans/layer_4_action_plan_us.pdf)
+- **Phân công chi tiết 3 thành viên (Deliverables, Hợp đồng & Checklist):** [team_assignment.vi.md](./docs/team_assignment.vi.md) · [English](./docs/team_assignment.md)
 
 ---
 
@@ -123,8 +126,12 @@ Các file CSV thô không đưa lên Git (xem `.gitignore`) và cần đặt đ�
 
 ## Phân Công 3 Thành Viên & Bước Tiếp Theo
 
-1. **Thành viên 1 (Tầng 0–2 — Tâm lý học & Paradata):** Kiểm định Mini-Test Mỹ (`country == 'US'`), Cronbach's Alpha/KMO/EFA/IRT–CAT, SDK chống lag (`SDKEventIngestor`), xử lý khuyết cục bộ `*_E` cho Autoencoder, Anti-Fraud 3 lớp + False-Positive Guard, Temporal PSI và bộ Reason Codes Model 1 (`FR-*` / `FB-*`).
-2. **Thành viên 2 (Tầng 3 — Dự báo PD, Scorecard & Fairness Độc Lập):** Xây dựng 4 mô hình PD không rò rỉ trên FINRA NFCS (`2018/2021 → 2024`) & CFPB 2016 (LR WoE, Monotonic LGBM/XGB, PyTorch Tabular MLP), Reject Inference (Parceling/Fuzzy/IPW), Blending nội bộ, Prior Odds + Calibration (`ECE < 0,02`), quy đổi PDO chuẩn FICO (`300–850`), Core TreeSHAP và **Kiểm toán Fair Lending độc lập (`DIR ≥ 0,80`, `TPR/FPR`)**.
-3. **Thành viên 3 (Tầng 4 & Kiểm Thử Tích Hợp — Phương Án B):** Tối ưu Expected Loss (USD), Rule Engine Trực Giao (`Cổng 0 > Cổng 1 > Cổng 2`, `Model 1 = +0đ`), ECOA Reg B Reason Codes (`M1 & M2`), và notebook kiểm thử tích hợp riêng Phương án B (`is_synthetic = 1`, 6 Personas + Decision Table 15–30 ca biên, 1.000–2.000 hồ sơ ghép phân tầng độc lập, Bảng độ phủ nhánh, Metamorphic `0 vi phạm/N`, giao thức Latency `≥10.000` lượt & 100% Audit Trail).
+| Thành viên | Vai trò & Phạm vi phụ trách | Bộ dữ liệu & Đầu vào | Nhiệm vụ & Artifacts cốt lõi |
+|---|---|---|---|
+| **Huy Hoàng** | **Thành viên 1 — Tầng 0–2 (Model 1: Tâm lý học, SDK & Anti-Fraud)** | US IPIP Big Five + Paradata (`country == 'US'`, ~546k; OOT `2016–17 → 2018`) | Mini-Test 12 câu `en-US` (`US_MINI_V1.0_2026Q1`, ADA WCAG 2.1 AA, ECOA DIF); Cronbach's Alpha/KMO/EFA/IRT–CAT; `PIIVaultTokenizer` & `SDKEventIngestor` (5 chốt chống lag); `ParadataFeaturePipeline` (`baseline_stats.json`, Parity `< 10⁻⁵`, impute cục bộ `≤ 30% *_E` cho AE); Anti-Fraud 3 lớp (Rule + FP Guard `IPC > 1`, IsoForest, Tabular AE); Temporal PSI (`< 0,10`); `Layer1_2_Output` + mã `FB-01`, `FR-01..FR-04` (`Model 1 = +0đ`). |
+| **Minh Thiện** *(Team Lead)* | **Thành viên 2 — Tầng 3 (Model 2: Dự báo PD, Scorecard & Fairness Độc Lập) + Điều phối chung** | FINRA NFCS (`2018/2021 → 2024` & OOR West) + CFPB 2016 (6.394 dòng) | Điều phối hợp đồng giao tiếp & Git; Anti-Leakage & tách 5 biến ECOA; WoE/IV, `VIF < 5`, Regional `CSI < 0,10`; 4 mô hình PD (LR WoE, Monotonic LGBM/XGB, PyTorch Tabular MLP, `Gap < 0,03`); Reject Inference (Parceling/Fuzzy/IPW trên TTD `finalwt`); Blending nội bộ M2 (Platt + Positive Meta-LR `w ≥ 0` + GeoMean + Disagreement `> 0,30`); Prior Odds + Calibration (`ECE < 0,02`), PDO `300–850`, Core TreeSHAP (`Layer3_Output` 7 trường) và **Kiểm toán Fair Lending độc lập (`DIR ≥ 0,80`, `TPR/FPR`) trên NFCS 2024 thật**. |
+| **Đức Anh** | **Thành viên 3 — Tầng 4 & Kiểm Thử Tích Hợp (Chế độ B — Phương Án B)** | Tiêu thụ `Layer1_2_Output` (Huy Hoàng) + `Layer3_Output` (Minh Thiện) | Tối ưu Expected Loss (USD) & Pricing 4 hạng; Rule Engine Trực Giao (`Cổng 0 > Cổng 1 > Cổng 2`, `Model 1 = +0đ`, PDO `550/650`); 100% ECOA Reg B Reason Codes (`RC-01..RC-16`, `FR-01..FR-04`, `FB-01`) + Retake Cooldown; notebook QA riêng `notebooks/01_us_layer4_integration_qa.ipynb` & `synthetic_l4_test.parquet` (`is_synthetic = 1`): 6 Personas (gồm FP Guard) + 15–30 ca biên, 1.000–2.000 hồ sơ ghép phân tầng độc lập, Bảng độ phủ nhánh, Metamorphic (`0 vi phạm / N`), Latency `≥ 10.000` lượt (Cold Start + 5 phần) & 100% Audit Trail. |
 
-> **Lộ trình lập trình tiếp theo:** Refactor thư mục `notebooks/` thành 1 notebook Chế độ A (Tầng 0–3 + Fairness độc lập) và 1 notebook Chế độ B riêng (`notebooks/01_us_layer4_integration_qa.ipynb`) thực thi trọn vẹn Phương án B đã thống nhất với giảng viên.
+> **Chi tiết đầy đủ theo từng tầng, hợp đồng bàn giao, lộ trình 4 giai đoạn & checklist nghiệm thu:** Xem tại [docs/team_assignment.vi.md](./docs/team_assignment.vi.md).
+>
+> **Lộ trình lập trình tiếp theo:** Refactor thư mục `notebooks/` thành 1 notebook Chế độ A (Tầng 0–2 của Huy Hoàng + Tầng 3 & Fairness độc lập của Minh Thiện) và 1 notebook Chế độ B riêng (`notebooks/01_us_layer4_integration_qa.ipynb` do Đức Anh phụ trách) thực thi trọn vẹn Phương án B đã thống nhất với giảng viên.

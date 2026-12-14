@@ -91,8 +91,10 @@ psychometrics/
 │   │   └── diagram_2_us_split_and_test_merge.{png,svg,mmd}
 │   ├── action_plans/                                      # Layer 0–4 US Action Plans (PDF)
 │   │   └── layer_{0..4}_action_plan_us.pdf
-│   └── reports/                                           # 8-Page US Technical Report (PDF)
-│       └── bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf
+│   ├── reports/                                           # 8-Page US Technical Report (PDF)
+│   │   └── bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf
+│   ├── team_assignment.md                                 # Detailed 3-Member Team Division (English)
+│   └── team_assignment.vi.md                              # Detailed 3-Member Team Division (Vietnamese)
 ├── models/                                                # Serialized US models & baseline_stats.json
 ├── notebooks/                                             # US-only notebooks (flattened paths)
 │   ├── 00_us_end_to_end_layers_0_4_baseline.ipynb         # Legacy baseline (pending Layer 4 Option B refactor)
@@ -104,10 +106,11 @@ psychometrics/
 └── README.vi.md                                           # Vietnamese documentation
 ```
 
-### Documentation Quick Links
+### Documentation & Team Quick Links
 - **System Architecture (4 pages):** [psychometric_credit_scoring_5_layers_us.pdf](./docs/architecture/psychometric_credit_scoring_5_layers_us.pdf)
 - **Full Technical Report (8 pages):** [bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf](./docs/reports/bao_cao_he_thong_psychometric_credit_scoring_5_tang_us.pdf)
 - **Layer Action Plans:** [Layer 0](./docs/action_plans/layer_0_action_plan_us.pdf) · [Layer 1](./docs/action_plans/layer_1_action_plan_us.pdf) · [Layer 2](./docs/action_plans/layer_2_action_plan_us.pdf) · [Layer 3](./docs/action_plans/layer_3_action_plan_us.pdf) · [Layer 4](./docs/action_plans/layer_4_action_plan_us.pdf)
+- **Detailed 3-Member Assignment (Deliverables, Contracts & Checklists):** [team_assignment.md](./docs/team_assignment.md) · [Tiếng Việt](./docs/team_assignment.vi.md)
 
 ---
 
@@ -123,8 +126,12 @@ Raw CSV files are excluded from Git (see `.gitignore`) and must be placed inside
 
 ## 3-Member Team Division & Next Step
 
-1. **Member 1 (Layers 0–2 — Psychometrics & Paradata):** US Mini-Test validation (`country == 'US'`), Cronbach's Alpha/KMO/EFA/IRT–CAT, lag-resistant SDK (`SDKEventIngestor`), local missing-value imputation for Autoencoder, 3-layer Anti-Fraud + False-Positive Guard, Temporal PSI, and Model 1 Reason Codes (`FR-*` / `FB-*`).
-2. **Member 2 (Layer 3 — PD Modeling, Scorecard & Independent Fairness):** Leakage-free PD models on FINRA NFCS (`2018/2021 → 2024`) & CFPB 2016 (LR WoE, Monotonic LGBM/XGB, PyTorch Tabular MLP), Reject Inference (Parceling/Fuzzy/IPW), internal Blending, Prior Odds + Calibration (`ECE < 0.02`), FICO-aligned PDO (`300–850`), Core TreeSHAP, and **independent ECOA Fair Lending Audit (`DIR ≥ 0.80`, `TPR/FPR`)**.
-3. **Member 3 (Layer 4 & Integration QA — Option B):** Expected Loss (USD) optimization, Orthogonal Rule Engine (`Gate 0 > Gate 1 > Gate 2`, `Model 1 = +0 pts`), ECOA Reg B Reason Codes (`M1 & M2`), separate Option B integration-test notebook (`is_synthetic = 1`, 6 Personas + 15–30 boundary Decision Table, 1,000–2,000 stratified random pairs, Branch Coverage, Metamorphic `0 violations/N`, `≥10,000`-run Latency breakdown & 100% Audit Trail).
+| Member | Role & Ownership Scope | Core Datasets & Inputs | Key Tasks & Artifacts |
+|---|---|---|---|
+| **Huy Hoàng** | **Member 1 — Layers 0–2 (Model 1: Psychometrics, SDK & Anti-Fraud)** | US IPIP Big Five + Paradata (`country == 'US'`, ~546k; OOT `2016–17 → 2018`) | 12-item `en-US` Mini-Test (`US_MINI_V1.0_2026Q1`, ADA WCAG 2.1 AA, ECOA DIF); Cronbach's Alpha/KMO/EFA/IRT–CAT; `PIIVaultTokenizer` & `SDKEventIngestor` (5 lag-protection guards); `ParadataFeaturePipeline` (`baseline_stats.json`, Parity `< 10^-5`, local `≤ 30% *_E` imputation for AE); 3-layer Anti-Fraud (Rules + FP Guard `IPC > 1`, IsoForest, Tabular AE); Temporal PSI (`< 0.10`); `Layer1_2_Output` + codes `FB-01`, `FR-01..FR-04` (`Model 1 = +0 pts`). |
+| **Minh Thiện** *(Team Lead)* | **Member 2 — Layer 3 (Model 2: PD Modeling, Scorecard & Independent Fairness) + Project Lead** | FINRA NFCS (`2018/2021 → 2024` & OOR West) + CFPB 2016 (6,394 rows) | Interface contracts & Git coordination; Anti-Leakage & separation of 5 ECOA classes; WoE/IV, `VIF < 5`, Regional `CSI < 0.10`; 4 PD models (LR WoE, Monotonic LGBM/XGB, PyTorch Tabular MLP, `Gap < 0.03`); Reject Inference (Parceling/Fuzzy/IPW on TTD `finalwt`); internal M2 Blending (Platt + Positive Meta-LR `w ≥ 0` + GeoMean + Disagreement `> 0.30`); Prior Odds + Calibration (`ECE < 0.02`), FICO-aligned PDO `300–850`, Core TreeSHAP (7-field `Layer3_Output`), and **independent ECOA Fair Lending Audit (`DIR ≥ 0.80`, `TPR/FPR`) on real NFCS 2024**. |
+| **Đức Anh** | **Member 3 — Layer 4 & Integration QA (Mode B — Option B)** | Consumes `Layer1_2_Output` (Huy Hoàng) + `Layer3_Output` (Minh Thiện) | Expected Loss (USD) optimization & 4-tier Pricing; Orthogonal Rule Engine (`Gate 0 > Gate 1 > Gate 2`, `Model 1 = +0 pts`, PDO `550/650`); 100% ECOA Reg B Reason Codes (`RC-01..RC-16`, `FR-01..FR-04`, `FB-01`) + Retake Cooldown; separate QA notebook `notebooks/01_us_layer4_integration_qa.ipynb` & `synthetic_l4_test.parquet` (`is_synthetic = 1`): 6 Personas (incl. FP Guard) + 15–30 boundary cases, 1,000–2,000 stratified independent pairs, Branch Coverage, Metamorphic (`0 violations / N`), `≥ 10,000`-run Latency (Cold Start + 5 components) & 100% Audit Trail. |
 
-> **Engineering Roadmap:** Next step is refactoring `notebooks/` into a clean Mode A training notebook (Layers 0–3 + independent Fairness) and a separate Mode B Layer 4 QA notebook (`notebooks/01_us_layer4_integration_qa.ipynb`) implementing the full advisor-approved Option B protocol.
+> **Full breakdown by layer, handoff contracts, 4-phase parallel roadmap & acceptance checklists:** See [docs/team_assignment.md](./docs/team_assignment.md).
+>
+> **Engineering Roadmap:** Next step is refactoring `notebooks/` into a clean Mode A training notebook (Huy Hoàng's Layers 0–2 + Minh Thiện's Layer 3 & independent Fairness) and a separate Mode B Layer 4 QA notebook (`notebooks/01_us_layer4_integration_qa.ipynb`, owned by Đức Anh) implementing the full advisor-approved Option B protocol.
