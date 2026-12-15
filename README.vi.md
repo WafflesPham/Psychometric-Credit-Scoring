@@ -114,9 +114,19 @@ psychometrics/
 
 ---
 
-## Lưu Ý Nạp Dữ Liệu Thô
+## Nguồn Dữ Liệu & Liên Kết Tải Về
 
-Các file CSV thô không đưa lên Git (xem `.gitignore`) và cần đặt đúng trong thư mục `data/raw/` ở máy cục bộ:
+Các file CSV thô không đưa lên Git (xem `.gitignore`). Tải từng bộ dữ liệu bên dưới và đặt các file CSV đã giải nén vào đúng đường dẫn trong thư mục `data/raw/` ở máy cục bộ:
+
+| Bộ dữ liệu | Cổng chính thức | Link tải trực tiếp / Mirror | Đường dẫn đích cục bộ |
+|---|---|---|---|
+| **1. US IPIP Big Five + Paradata** | [OpenPsychometrics Raw Data](https://openpsychometrics.org/_rawdata/) · [IPIP Item Key](https://ipip.ori.org/newBigFive5broadKey.htm) | [Tải trực tiếp ZIP (`IPIP-FFM-data-8Nov2018.zip`)](https://openpsychometrics.org/_rawdata/IPIP-FFM-data-8Nov2018.zip) *(giải nén `data-final.csv`)*<br/>Mirror: [Kaggle (`tunguz/big-five-personality-test`)](https://www.kaggle.com/datasets/tunguz/big-five-personality-test) | `data/raw/layer_1_2_paradata/ipip_big_five_paradata.csv` |
+| **2a. FINRA NFCS 2018** *(State-by-State)* | [FINRA NFCS Data & Downloads](https://finrafoundation.org/nfcs-data-and-downloads) | [Tải trực tiếp ZIP (`2018-SxS-Data-and-Data-Info.zip`)](https://finrafoundation.org/sites/finrafoundation/files/2018-SxS-Data-and-Data-Info.zip) *(giải nén CSV)* | `data/raw/layer_3_4_credit_risk/nfcs_2018_state_data.csv` |
+| **2b. FINRA NFCS 2021** *(State-by-State)* | [FINRA NFCS Data & Downloads](https://finrafoundation.org/nfcs-data-and-downloads) | [Tải trực tiếp ZIP (`2021-SxS-Data-and-Data-Info.zip`)](https://finrafoundation.org/sites/finrafoundation/files/2021-SxS-Data-and-Data-Info.zip) *(giải nén CSV)* | `data/raw/layer_3_4_credit_risk/nfcs_2021_state_data.csv` |
+| **2c. FINRA NFCS 2024** *(State-by-State)* | [FINRA NFCS Data & Downloads](https://finrafoundation.org/nfcs-data-and-downloads) | [Tải trực tiếp ZIP (`2024-SxS-Data-and-Data-Info.zip`)](https://finrafoundation.org/sites/finrafoundation/files/2025-07/2024-SxS-Data-and-Data-Info.zip) *(giải nén CSV)* | `data/raw/layer_3_4_credit_risk/nfcs_2024_state_data.csv` |
+| **3. CFPB NFWBS 2016** *(Reject Inference)* | [CFPB Financial Well-Being Survey Data](https://www.consumerfinance.gov/data-research/financial-well-being-survey-data/) | Mirror: [Kaggle (`cfpb/financial-well-being-survey`)](https://www.kaggle.com/datasets/cfpb/financial-well-being-survey)<br/>CSV trực tiếp dự phòng: [Wayback Archive (`NFWBS_PUF_2016_data.csv`)](https://web.archive.org/web/20240122081115if_/https://files.consumerfinance.gov/f/documents/NFWBS_PUF_2016_data.csv) *(dùng nếu CDN của CFPB báo 404)* | `data/raw/layer_3_4_credit_risk/cfpb_2016_financial_wellbeing.csv` |
+
+### Lưu Ý Nạp Dữ Liệu Thô
 
 - **US IPIP Big Five (`data/raw/layer_1_2_paradata/ipip_big_five_paradata.csv`):** Phân tách bằng Tab — đọc với `pd.read_csv(..., sep="\t")`, lọc `country == 'US'` (~546k dòng) tại Tầng 0, tách OOT theo `dateload` (`2016–2017 Train/Val → 2018 OOT`).
 - **FINRA NFCS (`nfcs_{2018,2021,2024}_state_data.csv`):** UTF-8 có BOM — đọc với `pd.read_csv(..., encoding="utf-8-sig")`. Nhãn `G38 == 1`, OOT `2018/2021 → 2024` & Out-of-Region `CENSUSREG == 4` (West).
